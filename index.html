@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>Bee Swarm Survivors</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="view"></div>
+    <div id="top">
+      <span id="health"></span>
+      <span id="time"></span>
+      <span id="score"></span>
+      <span id="best"></span>
+    </div>
+    <p id="hint"></p>
+    <div id="stick" aria-label="Move hive">
+      <div id="knob"></div>
+    </div>
+    <div id="result" hidden role="dialog" aria-labelledby="result-title" aria-live="assertive">
+      <h2 id="result-title"></h2>
+      <p id="result-body"></p>
+      <button id="again" type="button"></button>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

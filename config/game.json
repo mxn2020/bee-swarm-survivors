@@ -1,0 +1,23 @@
+{
+  "durationSec": 45,
+  "hive": {
+    "speed": 230,
+    "radius": 26,
+    "health": 5,
+    "hitFlash": 0.35
+  },
+  "bees": {
+    "count": 5,
+    "orbit": 70,
+    "orbitSpeed": 1.5,
+    "stingRange": 36,
+    "stingCooldown": 0.38
+  },
+  "pests": {
+    "maxAlive": 8,
+    "spawnEvery": 1,
+    "speed": 72,
+    "radius": 12,
+    "touchDamage": 1
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "title": "Bee Swarm Survivors",
+  "hint": "Move the hive with WASD, arrows, drag, or the stick. Bees sting pests that get close. Survive 45 seconds.",
+  "score": "Stung",
+  "time": "Time",
+  "health": "Hive",
+  "best": "Best",
+  "win": "The swarm held.",
+  "lose": "The hive was overrun.",
+  "again": "Play again"
+}
