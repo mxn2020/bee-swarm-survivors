@@ -12,16 +12,33 @@
       <span id="health"></span>
       <span id="time"></span>
       <span id="score"></span>
+      <span id="honey"></span>
       <span id="best"></span>
+      <button id="mute" type="button" aria-pressed="false">Sound</button>
     </div>
-    <p id="hint"></p>
+    <p id="hint" hidden></p>
+    <p id="paused" hidden>Paused</p>
     <div id="stick" aria-label="Move hive">
       <div id="knob"></div>
     </div>
-    <div id="result" hidden role="dialog" aria-labelledby="result-title" aria-live="assertive">
+    <div id="gate" class="card" role="dialog" aria-labelledby="gate-title">
+      <h1 id="gate-title">Bee Swarm Survivors</h1>
+      <ol>
+        <li id="step1">Steer the hive with the stick or WASD.</li>
+        <li id="step2">Bees sting pests that come close.</li>
+        <li id="step3">Spend honey after the round on a stronger swarm.</li>
+      </ol>
+      <button id="start" type="button">Start</button>
+    </div>
+    <div id="offer" class="card" hidden role="dialog" aria-labelledby="offer-title">
+      <p id="offer-title">Pick one</p>
+      <div id="offer-picks"></div>
+    </div>
+    <div id="result" class="card" hidden role="dialog" aria-labelledby="result-title" aria-live="assertive">
       <h2 id="result-title"></h2>
       <p id="result-body"></p>
-      <button id="again" type="button"></button>
+      <div id="shop"></div>
+      <button id="again" type="button">Play again</button>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

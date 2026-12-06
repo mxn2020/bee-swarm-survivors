@@ -1,0 +1,28 @@
+{
+  "level": 1,
+  "durationSec": 150,
+  "graceSec": 5,
+  "baseDamage": 1,
+  "minCooldownMs": 140,
+  "honeyPerGem": 1,
+  "offerAtSec": [15, 30],
+  "waves": [
+    { "atSec": 0, "spawnEveryMs": 1200, "maxAlive": 5, "speed": 96, "hp": 1 },
+    { "atSec": 25, "spawnEveryMs": 980, "maxAlive": 6, "speed": 104, "hp": 1 },
+    { "atSec": 50, "spawnEveryMs": 860, "maxAlive": 7, "speed": 112, "hp": 1 },
+    { "atSec": 80, "spawnEveryMs": 740, "maxAlive": 8, "speed": 120, "hp": 2 },
+    { "atSec": 115, "spawnEveryMs": 640, "maxAlive": 9, "speed": 128, "hp": 2 }
+  ],
+  "upgrades": {
+    "sting": { "baseCost": 18, "costStep": 10, "maxRank": 5, "perRank": 1 },
+    "rate": { "baseCost": 18, "costStep": 10, "maxRank": 5, "perRank": 50 },
+    "speed": { "baseCost": 16, "costStep": 8, "maxRank": 5, "perRank": 24 },
+    "swarm": { "baseCost": 22, "costStep": 12, "maxRank": 4, "perRank": 1 }
+  },
+  "runPicks": {
+    "damage": 1,
+    "rateMs": 70,
+    "speed": 30,
+    "bees": 1
+  }
+}

@@ -1,19 +1,27 @@
 import Phaser from "phaser";
-import { gameConfig, texts } from "../sim/config";
+import { gameConfig, economy, texts } from "../sim/config";
 import { stepRun } from "../sim/combat";
-import { createRun, resizeRun } from "../sim/run";
-import { commitRun, loadSave, rememberBest } from "../sim/save";
-import type { RunState } from "../sim/types";
-import { hideResult, mountHud, paintHud, showResult } from "../ui/hud";
+import { applyPick } from "../sim/offer";
+import { moveBees, moveHive, resizeRun } from "../sim/run";
+import { loadSave, toggleMuted } from "../sim/save";
+import type { Phase, PickId, RunState, Tune, UpgradeId } from "../sim/types";
+import { mountCards, paintMute, showHint, syncCards, syncPause } from "../ui/cards";
+import { paintHud } from "../ui/hud";
 import { bindInput, sampleIntent, takeRestart } from "../ui/input";
-import { drawWorld, paintField } from "../view/draw";
+import { drawWorld } from "../view/draw";
+import { paintField } from "../view/field";
+import { buyUpgrade, finishRound, noteHide, previewRound, startRound } from "./flow";
 
 export class PlayScene extends Phaser.Scene {
   private bg!: Phaser.GameObjects.Graphics;
   private gfx!: Phaser.GameObjects.Graphics;
   private run!: RunState;
+  private tune!: Tune;
+  private phase: Phase = "gate";
+  private paused = false;
+  private ended = false;
+  private bank = 0;
   private best = 0;
-  private stored = false;
 
   constructor() {
     super("play");
@@ -22,38 +30,109 @@ export class PlayScene extends Phaser.Scene {
   create(): void {
     this.bg = this.add.graphics();
     this.gfx = this.add.graphics();
-    this.best = loadSave().bestScore;
-    const width = this.viewWidth();
-    const height = this.viewHeight();
-    this.run = createRun(gameConfig, width, height);
-    paintField(this.bg, width, height);
-    mountHud(texts, () => {
-      this.restart();
-    });
+    this.sound.pauseOnBlur = true;
+    const opened = previewRound(this.viewWidth(), this.viewHeight());
+    this.run = opened.run;
+    this.tune = opened.tune;
+    this.bank = opened.bank;
+    this.best = opened.best;
+    paintField(this.bg, this.run.width, this.run.height);
     bindInput(this.game.canvas);
-    this.scale.on("resize", this.onResize, this);
-    window.addEventListener("pagehide", () => {
-      this.onHide();
+    mountCards({
+      onStart: () => this.begin(),
+      onAgain: () => this.begin(),
+      onPick: (id) => this.onPick(id),
+      onBuy: (id) => this.onBuy(id),
+      onMute: () => this.onMute(),
     });
+    paintMute(loadSave().muted);
+    this.sound.mute = loadSave().muted;
+    syncCards(this.phase, this.run, this.best, this.bank);
+    this.scale.on("resize", this.onResize, this);
+    document.addEventListener("visibilitychange", () => this.onVis());
+    window.addEventListener("blur", () => this.onBlur());
+    window.addEventListener("focus", () => this.onFocus());
+    window.addEventListener("pagehide", () => noteHide(this.run, this.phase));
     this.paint();
   }
 
   update(_time: number, delta: number): void {
     const dt = Math.min(0.05, delta / 1000);
-    const again = takeRestart();
-    const intent = sampleIntent(this.run.x, this.run.y, this.game.canvas);
-    if (!this.run.over) {
-      stepRun(this.run, intent, gameConfig, dt);
+    if (takeRestart() && this.phase === "over") {
+      this.begin();
+    }
+    if (this.phase === "gate") {
+      const intent = sampleIntent(this.run.x, this.run.y, this.game.canvas);
+      moveHive(this.run, intent, this.tune, gameConfig, dt);
+      moveBees(this.run, this.tune, dt);
+    } else if (this.phase === "play" && !this.paused) {
+      const intent = sampleIntent(this.run.x, this.run.y, this.game.canvas);
+      const signal = stepRun(this.run, intent, gameConfig, economy, this.tune, dt);
+      if (this.run.over) {
+        this.endRound();
+      } else if (signal === "offer") {
+        this.phase = "offer";
+        syncCards(this.phase, this.run, this.best, this.shownHoney());
+      }
     }
     drawWorld(this.gfx, this.run, gameConfig);
     this.paint();
-    if (!this.run.over) {
+  }
+
+  private begin(): void {
+    const opened = startRound(this.viewWidth(), this.viewHeight());
+    this.run = opened.run;
+    this.tune = opened.tune;
+    this.bank = opened.bank;
+    this.best = opened.best;
+    this.phase = "play";
+    this.paused = false;
+    this.ended = false;
+    syncPause(false);
+    syncCards(this.phase, this.run, this.best, this.bank);
+    showHint();
+    paintField(this.bg, this.run.width, this.run.height);
+  }
+
+  private endRound(): void {
+    if (this.ended) {
       return;
     }
-    this.finish();
-    if (again) {
-      this.restart();
+    this.ended = true;
+    const save = finishRound(this.run);
+    this.best = save.bestScore;
+    this.bank = save.honey;
+    this.phase = "over";
+    syncPause(false);
+    syncCards(this.phase, this.run, this.best, this.bank);
+  }
+
+  private onPick(id: PickId): void {
+    if (this.phase !== "offer") {
+      return;
     }
+    applyPick(this.run, this.tune, id, gameConfig, economy);
+    this.phase = "play";
+    syncCards(this.phase, this.run, this.best, this.shownHoney());
+  }
+
+  private onBuy(id: UpgradeId): void {
+    if (this.phase !== "over") {
+      return;
+    }
+    const save = buyUpgrade(id);
+    if (!save) {
+      return;
+    }
+    this.bank = save.honey;
+    this.best = save.bestScore;
+    syncCards(this.phase, this.run, this.best, this.bank);
+  }
+
+  private onMute(): void {
+    const muted = toggleMuted();
+    this.sound.mute = muted;
+    paintMute(muted);
   }
 
   private onResize(size: Phaser.Structs.Size): void {
@@ -64,51 +143,46 @@ export class PlayScene extends Phaser.Scene {
     paintField(this.bg, size.width, size.height);
   }
 
-  private onHide(): void {
-    if (this.run.over) {
-      this.finish();
+  private onVis(): void {
+    if (document.hidden) {
+      this.onBlur();
       return;
     }
-    rememberBest(this.run.score);
+    this.onFocus();
   }
 
-  private viewWidth(): number {
-    if (this.scale.width > 0) {
-      return this.scale.width;
+  private onBlur(): void {
+    if (this.phase !== "play") {
+      return;
     }
-    return Math.max(320, window.innerWidth);
+    this.paused = true;
+    syncPause(true);
   }
 
-  private viewHeight(): number {
-    if (this.scale.height > 0) {
-      return this.scale.height;
+  private onFocus(): void {
+    if (document.hidden) {
+      return;
     }
-    return Math.max(480, window.innerHeight);
+    this.paused = false;
+    syncPause(false);
   }
 
   private paint(): void {
-    const shown = Math.max(this.best, this.run.score);
-    paintHud(this.run, shown, texts, gameConfig.hive.health);
+    paintHud(this.run, this.best, this.shownHoney(), texts, gameConfig.hive.health);
   }
 
-  private finish(): void {
-    if (this.stored || !this.run.over) {
-      return;
+  private shownHoney(): number {
+    if (this.phase === "over") {
+      return this.bank;
     }
-    this.stored = true;
-    const save = commitRun(this.run.score);
-    this.best = save.bestScore;
-    showResult(this.run, this.best, texts, gameConfig.durationSec);
-    this.paint();
+    return this.bank + this.run.honey;
   }
 
-  private restart(): void {
-    const width = this.viewWidth();
-    const height = this.viewHeight();
-    this.run = createRun(gameConfig, width, height);
-    this.stored = false;
-    hideResult();
-    paintField(this.bg, width, height);
-    this.paint();
+  private viewWidth(): number {
+    return this.scale.width > 0 ? this.scale.width : Math.max(320, window.innerWidth);
+  }
+
+  private viewHeight(): number {
+    return this.scale.height > 0 ? this.scale.height : Math.max(480, window.innerHeight);
   }
 }
